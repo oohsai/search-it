@@ -9,7 +9,8 @@
     "lint": "eslint .",
     "deploy": "wrangler deploy --minify --name search-api --compatibility-date 2024-04-08 src/server/app.ts",
     "typecheck": "tsc --noEmit",
-    "test": "node --import tsx --test tests/*.test.ts"
+    "test": "node --import tsx --test tests/*.test.ts",
+    "seed": "tsx --env-file=.env src/lib/seed.ts"
   },
   "dependencies": {
     "@radix-ui/react-dialog": "^1.1.0",
