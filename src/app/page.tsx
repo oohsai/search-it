@@ -10,6 +10,8 @@ import {
 } from "@/components/ui/command";
 import { useEffect, useState } from "react";
 
+const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "";
+
 export default function Home() {
   const [input, setInput] = useState<string>("");
   const [searchResults, setSearchResults] = useState<{
@@ -17,48 +19,62 @@ export default function Home() {
     duration: number;
   }>();
 
+  const [failed, setFailed] = useState(false);
+
   useEffect(() => {
+    const controller = new AbortController();
+
     const fetchData = async () => {
+      setFailed(false);
+      if (!input) return setSearchResults(undefined);
       try {
-        if (!input) return setSearchResults(undefined);
         const res = await fetch(
-          `https://search-api.galaxym515fzbd.workers.dev/api/search?q=${input}`
+          `${API_URL}/api/search?q=${encodeURIComponent(input)}`,
+          { signal: controller.signal }
         );
-        const data = (await res.json()) as {
-          results: string[];
-          duration: number;
-        };
-        setSearchResults(data);
+        if (!res.ok) throw new Error(`Search failed: ${res.status}`);
+        setSearchResults(await res.json());
       } catch (error) {
-        console.log(error);
+        if (controller.signal.aborted) return;
+        console.error(error);
+        setSearchResults(undefined);
+        setFailed(true);
       }
     };
 
     fetchData();
+    return () => controller.abort();
   }, [input]);
 
   return (
-    <div className="h-screen w-screen">
+    <main className="min-h-screen w-full px-4">
       <div className="flex flex-col gap-6 items-center pt-32 duration-500 animate-in animate fade-in-5 slide-in-from-bottom-2.5">
         <h1 className="text-5xl tracking-tighter font-bold">Search-it</h1>
         <p className="text-zinc-700 text-lg max-w-prose text-center">
-          A high performance API bulit with Hono, Next.js and Cloudflare
-          <br /> Type a query below and get your results in milliseconds
+          Country-name prefix search built with Next.js, Hono and Upstash Redis
+          <br /> Type a few letters and get results as you type
         </p>
         <div className="max-w-md w-full">
-          <Command>
+          <Command shouldFilter={false} label="Search countries">
             <CommandInput
               value={input}
               onValueChange={(e) => setInput(e)}
               placeholder="Search countries..."
+              maxLength={100}
               className="placeholder:text-zinc-500"
             />
             <CommandList>
+              {failed ? (
+                <p role="alert" className="py-6 text-center text-sm">
+                  Search is not available. Try again later.
+                </p>
+              ) : null}
+
               {searchResults?.results.length === 0 ? (
                 <CommandEmpty>No results found</CommandEmpty>
               ) : null}
 
-              {searchResults?.results ? (
+              {searchResults?.results.length ? (
                 <CommandGroup heading="Results">
                   {searchResults?.results.map((result) => (
                     <CommandItem
@@ -88,6 +104,6 @@ export default function Home() {
           </Command>
         </div>
       </div>
-    </div>
+    </main>
   );
 }

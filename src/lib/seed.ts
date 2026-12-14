@@ -1,9 +1,6 @@
 import { Redis } from "@upstash/redis";
 
-const redis = new Redis({
-  url: process.env.UPSTASH_REDIS_REST_URL || "",
-  token: process.env.UPSTASH_REDIS_REST_TOKEN || "",
-});
+const redis = Redis.fromEnv();
 
 const countryList = [
   "Afghanistan",
@@ -257,19 +254,21 @@ const countryList = [
   "Åland Islands",
 ];
 
-countryList.forEach((country) => {
-  const term = country.toUpperCase();
-  const terms: { score: 0; member: string }[] = [];
+async function seed() {
+  const members = countryList.flatMap((country) => {
+    const term = country.toUpperCase();
+    const prefixes = Array.from({ length: term.length + 1 }, (_, i) =>
+      term.substring(0, i)
+    );
+    return [...prefixes, term + "*"];
+  });
 
-  for (let i = 0; i <= term.length; i++) {
-    terms.push({ score: 0, member: term.substring(0, i) });
-  }
-  terms.push({ score: 0, member: term + "*" });
+  const [first, ...rest] = members.map((member) => ({ score: 0, member }));
+  await redis.zadd("terms", first, ...rest);
+  console.log(`Seeded ${countryList.length} countries`);
+}
 
-  const populateDb = async () => {
-    // @ts-expect-error
-    await redis.zadd("terms", ...terms);
-  };
-
-  populateDb();
+seed().catch((error) => {
+  console.error(error);
+  process.exitCode = 1;
 });
