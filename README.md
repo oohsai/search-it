@@ -1,6 +1,14 @@
 # Search-it
 
+[![CI](https://github.com/oohsai/search-it/actions/workflows/ci.yml/badge.svg)](https://github.com/oohsai/search-it/actions/workflows/ci.yml)
+
 Prefix search over country names. It uses Next.js, Hono and Upstash Redis.
+
+![Search results for "ind"](docs/screenshot.png)
+
+## How it works
+
+The seed script stores each prefix and each full name in one Redis sorted set. All members have the same score, so Redis sorts them by text. A search reads the range that starts with the query and returns the full names.
 
 ## Setup
 
